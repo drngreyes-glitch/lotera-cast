@@ -1,0 +1,362 @@
+:root {
+  --bg: #FBF6EA;
+  --fg: #1F1A17;
+  --muted: #54493F;
+  --primary: #C62828;
+  --secondary: #00796B;
+  --gold: #E6A100;
+  --tray: #F2E9D7;
+  --card-bg: #FFFDF8;
+  --card-ink: #1F1A17;
+  --border: #B89254;
+}
+
+body[data-tema="imprenta_artesanal"] {
+  --bg: #F7F1E3;
+  --fg: #1F1A17;
+  --muted: #52483F;
+  --primary: #B52B24;
+  --secondary: #2B6A4A;
+  --gold: #D98A1C;
+  --tray: #EDE3CE;
+  --card-bg: #FFFBF0;
+  --card-ink: #1F1A17;
+  --border: #AE874B;
+}
+
+body[data-tema="noche_de_feria"] {
+  --bg: #121016;
+  --fg: #F7EFE2;
+  --muted: #CBBFA9;
+  --primary: #E8B949;
+  --secondary: #3BB29B;
+  --gold: #E8B949;
+  --tray: #1D1924;
+  --card-bg: #221D2B;
+  --card-ink: #F7EFE2;
+  --border: #C89D42;
+}
+
+body[data-tema="alebrije_oaxaqueno"] {
+  --bg: #0B242E;
+  --fg: #FFF7EB;
+  --muted: #C8DDE3;
+  --primary: #F48C06;
+  --secondary: #00A896;
+  --gold: #F48C06;
+  --tray: #10303D;
+  --card-bg: #123B4A;
+  --card-ink: #FFF7EB;
+  --border: #D08633;
+}
+
+body[data-tema="posada_navidena"] {
+  --bg: #0E241B;
+  --fg: #FBF4E4;
+  --muted: #D2E1D7;
+  --primary: #E6B84C;
+  --secondary: #D64545;
+  --gold: #E6B84C;
+  --tray: #153327;
+  --card-bg: #17382B;
+  --card-ink: #FBF4E4;
+  --border: #C99D3E;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+}
+
+.escenario {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  gap: 3.5vw;
+  width: 100vw;
+  height: 100vh;
+  padding: 4.5vh 4.5vw;
+  align-items: center;
+}
+
+.panel-carta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.carta {
+  height: 86vh;
+  aspect-ratio: 3 / 4;
+  background: var(--card-bg);
+  color: var(--card-ink);
+  border-radius: 26px;
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  border: 3px solid var(--border);
+  transition: transform 0.25s ease;
+}
+
+.carta-marco {
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--primary);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.carta-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.carta-numero {
+  font-size: 3.2vh;
+  color: var(--primary);
+}
+
+.carta-marca {
+  font-size: 1.8vh;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.carta-arte {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 1.5vh 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.carta-arte img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.carta-emblema {
+  font-size: 18vh;
+  font-weight: 900;
+  color: var(--primary);
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.carta-nombre {
+  text-align: center;
+  font-size: 4.4vh;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.carta.carta-arte-completa {
+  padding: 0;
+  overflow: hidden;
+}
+
+.carta.carta-arte-completa .carta-marco {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.carta.carta-arte-completa .carta-top,
+.carta.carta-arte-completa .carta-nombre {
+  display: none;
+}
+
+.carta.carta-arte-completa .carta-arte {
+  margin: 0;
+  border-radius: 0;
+}
+
+.carta.carta-arte-completa .carta-arte img {
+  object-fit: cover;
+}
+
+.panel-info {
+  height: 86vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.2vh;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.marca-bloque {
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+}
+
+.marca-bloque h1 {
+  font-size: 5.5vh;
+  font-weight: 800;
+}
+
+.badge-sala, .badge-pozo {
+  padding: 0.8vh 1.4vw;
+  border-radius: 999px;
+  font-size: 2.4vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-sala {
+  background: var(--secondary);
+  color: #ffffff;
+}
+
+.badge-pozo {
+  background: var(--gold);
+  color: #1F1607;
+}
+
+.progreso {
+  font-size: 4.5vh;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.separador {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+}
+
+.fila-jugada {
+  display: flex;
+  align-items: center;
+  gap: 1.5vw;
+}
+
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  width: 6.2vh;
+  height: 6.2vh;
+  padding: 6px;
+  background: var(--tray);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+}
+
+.mini-grid span {
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.mini-grid span.activa {
+  background: var(--primary);
+}
+
+.jugada-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.jugada-label {
+  font-size: 1.8vh;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.jugada-nombre {
+  font-size: 3.4vh;
+}
+
+.bandeja-texto {
+  flex: 1;
+  background: var(--tray);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 3vh 2.8vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1.2vh;
+}
+
+.banner-estado {
+  font-size: 3.8vh;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.copla {
+  font-size: 4.2vh;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.recientes-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vh;
+}
+
+.recientes-titulo {
+  font-size: 2.2vh;
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.recientes-tira {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1vw;
+  min-height: 11vh;
+}
+
+.chip-reciente {
+  background: var(--card-bg);
+  color: var(--card-ink);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 1vh 0.8vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-reciente .num {
+  font-size: 2vh;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.chip-reciente .nom {
+  font-size: 2.1vh;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

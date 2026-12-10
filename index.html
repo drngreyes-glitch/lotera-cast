@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lotera — Proyector TV</title>
+  <link rel="stylesheet" href="receiver.css" />
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+</head>
+<body data-tema="tradicional_color">
+  <main class="escenario">
+    <section class="panel-carta">
+      <div class="carta" id="carta-box">
+        <div class="carta-marco">
+          <div class="carta-top">
+            <span class="carta-numero" id="carta-numero">01</span>
+            <span class="carta-marca">LOTERA</span>
+          </div>
+          <div class="carta-arte" id="carta-arte">
+            <img id="carta-img" alt="" hidden />
+            <div class="carta-emblema" id="carta-emblema">01</div>
+          </div>
+          <div class="carta-nombre" id="carta-nombre">El Gallo</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel-info">
+      <header class="cabecera">
+        <div class="marca-bloque">
+          <h1>Lotera</h1>
+          <span class="badge-sala" id="badge-sala" hidden>Sala 0000</span>
+        </div>
+        <div class="progreso" id="progreso">0 / 54</div>
+      </header>
+
+      <div class="separador"></div>
+
+      <div class="fila-jugada">
+        <div class="mini-grid" id="mini-grid" aria-hidden="true"></div>
+        <div class="jugada-meta">
+          <span class="jugada-label">Jugada</span>
+          <strong class="jugada-nombre" id="jugada-nombre">Normal</strong>
+        </div>
+        <span class="badge-pozo" id="badge-pozo" hidden>Pozo · 1</span>
+      </div>
+
+      <div class="bandeja-texto">
+        <p class="banner-estado" id="banner-estado" hidden></p>
+        <p class="copla" id="copla-texto">Lista para empezar · Inicia una partida desde tu teléfono</p>
+      </div>
+
+      <div class="recientes-bloque">
+        <span class="recientes-titulo">Recientes</span>
+        <div class="recientes-tira" id="recientes-tira"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="receiver.js"></script>
+</body>
+</html>
