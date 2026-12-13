@@ -44,19 +44,30 @@
     return `${temaId}:${idArchivo}`;
   }
 
-  function mostrarImagenCarta(src, temaId) {
-    const esArteCompleta = temaId === "posada_navidena";
-    els.cartaImg.onload = () => {
-      els.cartaImg.hidden = false;
+  function cambiarImagen(src, temaId) {
+    if (els.cartaImg.getAttribute("src") === src) return;
+    // Cada petición tiene su propio nodo. Una carga anterior puede terminar
+    // después de cambiar de carta, pasar a COPLA o recibir el arte del móvil.
+    const imagen = document.createElement("img");
+    imagen.id = "carta-img";
+    imagen.alt = "";
+    imagen.hidden = true;
+    els.cartaImg.replaceWith(imagen);
+    els.cartaImg = imagen;
+    els.cartaEmblema.hidden = false;
+    els.cartaBox.classList.remove("carta-arte-completa");
+    if (!src) return;
+
+    imagen.onload = () => {
+      if (els.cartaImg !== imagen) return;
+      imagen.hidden = false;
       els.cartaEmblema.hidden = true;
-      els.cartaBox.classList.toggle("carta-arte-completa", esArteCompleta);
+      els.cartaBox.classList.toggle("carta-arte-completa", temaId === "posada_navidena");
     };
-    els.cartaImg.onerror = () => {
-      els.cartaImg.hidden = true;
-      els.cartaEmblema.hidden = false;
-      els.cartaBox.classList.remove("carta-arte-completa");
+    imagen.onerror = () => {
+      if (els.cartaImg === imagen) imagen.removeAttribute("src");
     };
-    els.cartaImg.src = src;
+    imagen.src = src;
   }
 
   function manejarChunkArte(msg) {
@@ -81,7 +92,7 @@
       artePendiente.delete(clave);
       arteCache.set(clave, dataUrl);
       if (claveCartaVisible === clave) {
-        mostrarImagenCarta(dataUrl, temaCartaVisible || msg.temaId);
+        cambiarImagen(dataUrl, temaCartaVisible || msg.temaId);
       }
     }
   }
@@ -98,27 +109,15 @@
   }
 
   function renderCarta(msg) {
-    els.cartaBox.classList.remove("carta-arte-completa");
     const esAdivinanzaOculta = msg.modo === "ADIVINANZA" && msg.fase === "COPLA";
-    if (esAdivinanzaOculta) {
-      claveCartaVisible = null;
-      temaCartaVisible = null;
-      els.cartaNumero.textContent = "??";
-      els.cartaNombre.textContent = "¿Qué carta es?";
-      els.cartaImg.hidden = true;
-      els.cartaEmblema.hidden = false;
-      els.cartaEmblema.textContent = "?";
-      return;
-    }
     const carta = msg.cartaActual;
-    if (!carta) {
+    if (esAdivinanzaOculta || !carta) {
       claveCartaVisible = null;
       temaCartaVisible = null;
-      els.cartaNumero.textContent = "01";
-      els.cartaNombre.textContent = "Lotera";
-      els.cartaImg.hidden = true;
-      els.cartaEmblema.hidden = false;
-      els.cartaEmblema.textContent = "★";
+      cambiarImagen(null, null);
+      els.cartaNumero.textContent = esAdivinanzaOculta ? "??" : "01";
+      els.cartaNombre.textContent = esAdivinanzaOculta ? "¿Qué carta es?" : "Lotera";
+      els.cartaEmblema.textContent = esAdivinanzaOculta ? "?" : "★";
       return;
     }
 
@@ -135,12 +134,12 @@
 
     const cachedDataUrl = arteCache.get(clave);
     if (cachedDataUrl) {
-      mostrarImagenCarta(cachedDataUrl, msg.temaId);
+      cambiarImagen(cachedDataUrl, msg.temaId);
       return;
     }
 
     const rutaWebp = `assets/mazos/${encodeURIComponent(msg.temaId)}/${encodeURIComponent(idArchivo)}.webp`;
-    mostrarImagenCarta(rutaWebp, msg.temaId);
+    cambiarImagen(rutaWebp, msg.temaId);
   }
 
   function renderRecientes(lista) {
