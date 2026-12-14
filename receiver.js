@@ -19,6 +19,8 @@
   };
 
   const els = {
+    titulo: document.getElementById("titulo"),
+    recientes: document.getElementById("recientes"),
     cartaBox: document.getElementById("carta-box"),
     cartaNumero: document.getElementById("carta-numero"),
     cartaNombre: document.getElementById("carta-nombre"),
@@ -111,6 +113,7 @@
   function renderCarta(msg) {
     const esAdivinanzaOculta = msg.modo === "ADIVINANZA" && msg.fase === "COPLA";
     const carta = msg.cartaActual;
+    document.body.dataset.estado = esAdivinanzaOculta ? "pista" : carta ? "carta" : "espera";
     if (esAdivinanzaOculta || !carta) {
       claveCartaVisible = null;
       temaCartaVisible = null;
@@ -142,9 +145,11 @@
     cambiarImagen(rutaWebp, msg.temaId);
   }
 
-  function renderRecientes(lista) {
+  function renderRecientes(msg) {
     els.recientesTira.innerHTML = "";
-    (lista || []).slice(0, 5).forEach((item) => {
+    const lista = (msg.ultimas5 || []).filter(c => c.id !== msg.cartaActual?.id).slice(0, 4);
+    els.recientes.hidden = !lista.length;
+    lista.forEach((item) => {
       const chip = document.createElement("div");
       chip.className = "chip-reciente";
       const num = document.createElement("span");
@@ -153,7 +158,15 @@
       const nom = document.createElement("span");
       nom.className = "nom";
       nom.textContent = item.nombre;
-      chip.appendChild(num);
+      const src = arteCache.get(claveArte(msg.temaId, item.id));
+      if (src) {
+        const mini = document.createElement("img");
+        mini.src = src;
+        mini.alt = item.numero;
+        chip.appendChild(mini);
+      } else {
+        chip.appendChild(num);
+      }
       chip.appendChild(nom);
       els.recientesTira.appendChild(chip);
     });
@@ -182,38 +195,98 @@
     }
 
     renderCarta(msg);
-    renderRecientes(msg.ultimas5);
-
-    if (msg.tipo === "ESPERA") {
-      els.bannerEstado.hidden = true;
-      els.coplaTexto.textContent = "Lista para empezar · Inicia una partida desde tu teléfono";
-    } else if (msg.terminada) {
-      els.bannerEstado.hidden = false;
-      els.bannerEstado.textContent = "Se acabó la baraja";
-      els.coplaTexto.textContent = "";
-    } else if (msg.enVerificacion) {
-      els.bannerEstado.hidden = false;
-      els.bannerEstado.textContent = "¡Verificando Lotería!";
-      els.coplaTexto.textContent = "";
-    } else if (msg.pausada) {
-      els.bannerEstado.hidden = false;
-      els.bannerEstado.textContent = "Pausado";
-      els.coplaTexto.textContent = msg.coplaActual ? `“${msg.coplaActual}”` : "";
-    } else {
-      els.bannerEstado.hidden = true;
-      els.coplaTexto.textContent = msg.coplaActual
-        ? `“${msg.coplaActual}”`
-        : (msg.cartaActual ? msg.cartaActual.nombre : "");
-    }
+    renderRecientes(msg);
+    const espera = msg.tipo === "ESPERA";
+    const pista = document.body.dataset.estado === "pista";
+    const estado = msg.terminada ? "Se acabó la baraja" :
+      msg.enVerificacion ? "¡Verificando Lotería!" : msg.pausada ? "Pausado" : "";
+    els.bannerEstado.hidden = !estado;
+    els.bannerEstado.textContent = estado;
+    const titulo = espera ? "¡Corre y se va!" : pista ? "Adivina la carta" : msg.cartaActual?.nombre || "";
+    els.titulo.textContent = titulo;
+    els.titulo.classList.toggle("largo", titulo.length > 10);
+    els.coplaTexto.textContent = espera ? "Inicia la partida desde tu celular." :
+      msg.terminada || msg.enVerificacion || !msg.coplaActual ? "" : `“${msg.coplaActual}”`;
   }
 
-  function procesarMensaje(msg) {
+  // Solo se conserva el clip en curso. Su identificador es aleatorio, sin nombre de
+  // archivo ni número de carta que pueda revelar la respuesta de una adivinanza.
+  let voz = null;
+  const retirados = new Set();
+
+  function retirarVoz(resultado) {
+    const clip = voz;
+    if (!clip) return;
+    voz = null;
+    retirados.add(clip.id);
+    if (retirados.size > 32) retirados.delete(retirados.values().next().value);
+    if (clip.audio) {
+      clip.audio.onended = clip.audio.onerror = null;
+      clip.audio.pause();
+      clip.audio.removeAttribute("src");
+      clip.audio.load();
+    }
+    if (resultado) clip.responder({ tipo: resultado, id: clip.id });
+  }
+
+  function iniciarVoz(clip) {
+    if (!clip.audio || clip.pausa) return;
+    const intento = ++clip.intento;
+    clip.audio.play().catch(() => {
+      if (voz === clip && !clip.pausa && intento === clip.intento) retirarVoz("VOZ_ERROR");
+    });
+  }
+
+  function manejarVoz(msg, emisor, responder) {
+    const { id, tipo, datos, total, mime, indice = 0 } = msg;
+    if (!id || typeof id !== "string" || id.length > 64 || retirados.has(id)) return;
+    if (tipo !== "VOZ_CHUNK") {
+      if (!voz || voz.id !== id || voz.emisor !== emisor) return;
+      if (tipo === "VOZ_PARAR") retirarVoz();
+      else if (tipo === "VOZ_PAUSA") {
+        voz.pausa = true;
+        if (voz.audio) voz.audio.pause();
+      } else if (tipo === "VOZ_SEGUIR" && voz.pausa) {
+        voz.pausa = false;
+        iniciarVoz(voz);
+      }
+      return;
+    }
+    if (!Number.isInteger(total) || total < 1 || total > 16 ||
+        !Number.isInteger(indice) || indice < 0 || indice >= total ||
+        typeof datos !== "string" || datos.length > 44000 || !/^[A-Za-z0-9+/]+=*$/.test(datos) ||
+        !["audio/ogg", "audio/mp4"].includes(mime)) return;
+    if (!voz || voz.id !== id) {
+      retirarVoz("VOZ_ERROR");
+      voz = { id, emisor, mime, responder, partes: new Array(total), recibidos: 0, pausa: msg.pausada === true, intento: 0 };
+    }
+    const clip = voz;
+    if (clip.emisor !== emisor || clip.mime !== mime || clip.partes.length !== total ||
+        clip.audio || clip.partes[indice]) return;
+    clip.partes[indice] = datos;
+    if (++clip.recibidos !== total) return;
+    const sonido = clip.audio = new Audio();
+    sonido.onended = () => { if (voz === clip) retirarVoz("VOZ_FIN"); };
+    sonido.onerror = () => { if (voz === clip) retirarVoz("VOZ_ERROR"); };
+    sonido.src = `data:${mime};base64,${clip.partes.join("")}`;
+    clip.partes = [];
+    iniciarVoz(clip);
+  }
+
+  function procesarMensaje(msg, emisor = "local", responder = () => {}) {
     if (!msg || typeof msg !== "object") return;
     if (msg.tipo === "ARTE_CHUNK") {
       manejarChunkArte(msg);
       return;
     }
+    if (typeof msg.tipo === "string" && msg.tipo.startsWith("VOZ_")) {
+      manejarVoz(msg, emisor, responder);
+      return;
+    }
+    if (!["ESTADO", "ESPERA", "FIN"].includes(msg.tipo)) return;
+    if (msg.tipo === "ESPERA") retirarVoz("VOZ_FIN");
     renderEstado(msg);
+    if (msg.admiteVoz) responder({ tipo: "VOZ_LISTA" });
   }
 
   renderMiniGrid(0xFFFF);
@@ -223,10 +296,19 @@
     ctx.addCustomMessageListener(NAMESPACE, (event) => {
       try {
         const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-        procesarMensaje(data);
+        procesarMensaje(data, event.senderId, respuesta => {
+          try {
+            ctx.sendCustomMessage(NAMESPACE, event.senderId, respuesta);
+          } catch (_) {
+            // El emisor pudo desconectarse durante el clip.
+          }
+        });
       } catch (_) {
         // Ignorar mensajes malformados sin tumbar la sesión de TV.
       }
+    });
+    ctx.addEventListener(window.cast.framework.system.EventType.SENDER_DISCONNECTED, event => {
+      if (voz && voz.emisor === event.senderId) retirarVoz();
     });
     const opts = new window.cast.framework.CastReceiverOptions();
     opts.disableIdleTimeout = true;
