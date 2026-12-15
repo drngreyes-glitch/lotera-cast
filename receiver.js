@@ -221,7 +221,7 @@
     retirados.add(clip.id);
     if (retirados.size > 32) retirados.delete(retirados.values().next().value);
     if (clip.audio) {
-      clip.audio.onended = clip.audio.onerror = null;
+      clip.audio.onended = clip.audio.onerror = clip.audio.onplaying = clip.audio.ontimeupdate = null;
       clip.audio.pause();
       clip.audio.removeAttribute("src");
       clip.audio.load();
@@ -266,6 +266,16 @@
     clip.partes[indice] = datos;
     if (++clip.recibidos !== total) return;
     const sonido = clip.audio = new Audio();
+    sonido.onplaying = () => {
+      if (voz !== clip || clip.pausa) return;
+      const restanteMs = Math.ceil((sonido.duration - sonido.currentTime) * 1000);
+      if (Number.isFinite(restanteMs) && restanteMs > 0) {
+        clip.responder({ tipo: "VOZ_INICIO", id: clip.id, restanteMs });
+      }
+    };
+    sonido.ontimeupdate = () => {
+      if (voz === clip && sonido.ended) retirarVoz("VOZ_FIN");
+    };
     sonido.onended = () => { if (voz === clip) retirarVoz("VOZ_FIN"); };
     sonido.onerror = () => { if (voz === clip) retirarVoz("VOZ_ERROR"); };
     sonido.src = `data:${mime};base64,${clip.partes.join("")}`;
@@ -296,19 +306,38 @@
     ctx.addCustomMessageListener(NAMESPACE, (event) => {
       try {
         const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-        procesarMensaje(data, event.senderId, respuesta => {
-          try {
-            ctx.sendCustomMessage(NAMESPACE, event.senderId, respuesta);
-          } catch (_) {
-            // El emisor pudo desconectarse durante el clip.
-          }
+        const emisor = event.senderId;
+        procesarMensaje(data, emisor, respuesta => {
+          const enviar = () => {
+            try {
+              ctx.sendCustomMessage(NAMESPACE, emisor, respuesta);
+            } catch (_) {
+              // El emisor pudo desconectarse durante el clip.
+            }
+          };
+          enviar();
+          // El móvil descarta respuestas con el ID de un clip ya retirado.
+          if (respuesta.tipo === "VOZ_FIN") window.setTimeout(enviar, 200);
         });
       } catch (_) {
         // Ignorar mensajes malformados sin tumbar la sesión de TV.
       }
     });
-    ctx.addEventListener(window.cast.framework.system.EventType.SENDER_DISCONNECTED, event => {
+    const eventos = window.cast.framework.system.EventType;
+    let cierre = null;
+    const cancelarCierre = () => {
+      if (cierre !== null) window.clearTimeout(cierre);
+      cierre = null;
+    };
+    ctx.addEventListener(eventos.SENDER_CONNECTED, cancelarCierre);
+    ctx.addEventListener(eventos.SENDER_DISCONNECTED, event => {
       if (voz && voz.emisor === event.senderId) retirarVoz();
+      // Respaldo por cierre forzado del proceso. Una caída breve de red puede recuperarse.
+      cancelarCierre();
+      cierre = window.setTimeout(() => {
+        cierre = null;
+        if (ctx.getSenders().length === 0) ctx.stop();
+      }, 12000);
     });
     const opts = new window.cast.framework.CastReceiverOptions();
     opts.disableIdleTimeout = true;
